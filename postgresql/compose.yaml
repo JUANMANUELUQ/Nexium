@@ -14,6 +14,7 @@ services:
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./nexium-schema.sql:/docker-entrypoint-initdb.d/01-nexium-schema.sql:ro
 
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U nexium_user -d nexium_db"]
