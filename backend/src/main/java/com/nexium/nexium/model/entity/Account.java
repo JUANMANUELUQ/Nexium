@@ -69,13 +69,16 @@ public class Account {
 
     @Builder
     public Account(String username, String email, String password, LocalDateTime registrationDate,
-                   ValidationCode registrationValidationCode, ValidationCode passwordValidationCode) {
+                   ValidationCode registrationValidationCode, ValidationCode passwordValidationCode,
+                   AccountRole role, AccountStatus status) {
         this.username = username;
         this.email = email;
         this.password = password;
         this.registrationDate = registrationDate;
         this.registrationValidationCode = registrationValidationCode;
         this.passwordValidationCode = passwordValidationCode;
+        this.role = role;
+        this.status = status;
     }
 
 }
