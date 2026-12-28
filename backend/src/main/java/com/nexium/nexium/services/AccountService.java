@@ -37,6 +37,11 @@ public class AccountService {
         this.accountRoleRepo = accountRoleRepo;
     }
 
+    /**
+     * Generates a random alphanumeric code of length n
+     * @param n The length of the code to generate
+     * @return A random alphanumeric code of length n
+     */
     public String generateCode(int n) {
         StringBuilder code = new StringBuilder();
         String chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -46,6 +51,10 @@ public class AccountService {
         return code.toString();
     }
 
+    /**
+     * Generates a validation code
+     * @return A new validation code
+     */
     public ValidationCode generateValidationCode() {
         return ValidationCode.builder()
                 .code(generateCode(6))
@@ -53,11 +62,22 @@ public class AccountService {
                 .build();
     }
 
+    /**
+     * Encrypts the password
+     * @param password The password to encrypt
+     * @return The encrypted password
+     */
     private String encryptPassword(String password) {
         BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
         return passwordEncoder.encode(password);
     }
 
+    /**
+     * Creates a new account
+     * @param accountDTO The account information
+     * @return The email of the created account
+     * @throws DuplicateResourceException If an account with the same email already exists in the database
+     */
     public String createAccount(AccountDTO accountDTO) throws DuplicateResourceException {
         if (accountRepo.existsById(accountDTO.email())) {
             throw new DuplicateResourceException("Account with email " + accountDTO.email() + " already exists.");

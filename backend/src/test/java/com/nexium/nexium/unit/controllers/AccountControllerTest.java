@@ -80,7 +80,7 @@ class AccountControllerTest {
                     .content(accountData))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value(true))
-                .andExpect(jsonPath("$.reply").isString());
+                .andExpect(jsonPath("$.reply").value("Account with email " + accountDTO.email() + " already exists."));
     }
 
     @Test
@@ -102,7 +102,7 @@ class AccountControllerTest {
                     .content(accountData))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.error").value(true))
-                .andExpect(jsonPath("$.reply").isString());
+                .andExpect(jsonPath("$.reply").value("Account status INACTIVE not found in the database"));
     }
 
     
