@@ -198,6 +198,44 @@ VALUES
     (2, 'INACTIVE'),
     (3, 'DELETED');
 
+INSERT INTO public.account (
+    email,
+    password,
+    password_validation_code,
+    password_validation_date,
+    registration_date,
+    registration_validation_code,
+    registration_validation_date,
+    username,
+    role,
+    status
+)
+VALUES
+(
+    'admin@gmail.com',
+    '$2a$10$yOLpUxGWYWDSeBMVWd6wsOEivDTGtICsf.bxhcguqyMyAWh.9NjDG',
+    'CV9Kne',
+    '2026-01-01 12:00:00',
+    '2026-01-01 10:00:00',
+    'drShnw',
+    '2026-01-01 14:00:00',
+    'admin',
+    1,
+    1
+),
+(
+    'test@gmail.com',
+    '$2a$10$yOLpUxGWYWDSeBMVWd6wsOEivDTGtICsf.bxhcguqyMyAWh.9NjDG',
+    'PL9YWK',
+    '2026-01-01 15:20:00',
+    '2026-01-01 10:05:00',
+    '5XAedR',
+    '2026-01-01 15:50:00',
+    'usuario',
+    2,
+    1
+);
+
 --
 -- PostgreSQL database dump complete
 --

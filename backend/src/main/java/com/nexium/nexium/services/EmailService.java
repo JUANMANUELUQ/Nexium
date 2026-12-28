@@ -88,4 +88,16 @@ public class EmailService {
         return emailClient.send(request);
     }
 
+    /**
+     * Sends a registration validation email to the specified recipient
+     * @param recipientEmail The email address of the recipient
+     * @param recipientName The name of the recipient
+     * @param validationCode The validation code to include in the email
+     */
+    public void sendRegistrationValidationEmail(String recipientEmail,String recipientName, String validationCode) {
+        String subject = "Validate your registration";
+        String htmlContent = "<html><body><h1>Welcome!</h1><p>Please validate your account by typing the code: <b>" + validationCode + "</b></p></body></html>";
+        sendHtmlEmail(recipientEmail, recipientName, subject, htmlContent);
+    }
+
 }
