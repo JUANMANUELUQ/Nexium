@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.nexium.nexium.dto.AccountDTO;
 import com.nexium.nexium.exceptions.DuplicateResourceException;
+import com.nexium.nexium.exceptions.InvalidValidationCodeException;
+import com.nexium.nexium.exceptions.ResourceNotFoundException;
 import com.nexium.nexium.model.embeddable.ValidationCode;
 import com.nexium.nexium.model.entity.Account;
 import com.nexium.nexium.model.entity.AccountRole;
@@ -103,6 +105,30 @@ public class AccountService {
         String email = accountRepo.save(account).getEmail();
         emailService.sendRegistrationValidationEmail(email, accountDTO.username(),validationCode.getCode());
         return email;
+    }
+
+    public boolean isCodeExpired(LocalDateTime creationDate, int expirationMinutes) {
+        LocalDateTime expirationDate = creationDate.plusMinutes(expirationMinutes);
+        return LocalDateTime.now().isAfter(expirationDate);
+    }
+
+    public String activateAccount(String email,String validationCode) throws ResourceNotFoundException, InvalidValidationCodeException {
+        if (!accountRepo.existsById(email)) {
+            throw new ResourceNotFoundException("Account with email " + email + " doesn't exist.");
+        }
+        Account account = accountRepo.findById(email).get();
+        if (!account.getRegistrationValidationCode().getCode().equals(validationCode)) {
+            throw new InvalidValidationCodeException("Invalid validation code.");
+        }
+        if (isCodeExpired(account.getRegistrationValidationCode().getCreationDate(), 15)) {
+            throw new InvalidValidationCodeException("Validation code has expired.");
+        }
+        Optional<AccountStatus> status = accountStatusRepo.findByName(AccountStatusEnum.ACTIVE);
+        if (status.isEmpty()) {
+            throw new IllegalStateException("Account status ACTIVE not found in the database.");
+        }
+        account.setStatus(accountStatusRepo.findByName(AccountStatusEnum.ACTIVE).get());
+        return account.getEmail();
     }
 
 }

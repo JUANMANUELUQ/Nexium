@@ -2,15 +2,19 @@ package com.nexium.nexium.controllers;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.nexium.nexium.dto.AccountDTO;
+import com.nexium.nexium.dto.CodeValidationDTO;
 import com.nexium.nexium.dto.MessageDTO;
 import com.nexium.nexium.dto.ValidationErrorResponse;
 import com.nexium.nexium.exceptions.DuplicateResourceException;
+import com.nexium.nexium.exceptions.InvalidValidationCodeException;
+import com.nexium.nexium.exceptions.ResourceNotFoundException;
 import com.nexium.nexium.services.AccountService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,7 +33,7 @@ import lombok.RequiredArgsConstructor;
 )
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/v1/account")
+@RequestMapping("/v1/accounts")
 public class AccountController {
 
     private final AccountService accountService;
@@ -132,6 +136,12 @@ public class AccountController {
         return ResponseEntity
             .status(HttpStatus.CREATED)
             .body(new MessageDTO<>(false, accountId));
+    }
+
+    @PostMapping("/{accountEmail}/activation")
+    public ResponseEntity<MessageDTO<String>> activateAccount(@PathVariable String accountEmail,@Valid @RequestBody CodeValidationDTO codeValidation) throws ResourceNotFoundException, InvalidValidationCodeException {
+        String accountId = accountService.activateAccount(accountEmail,codeValidation.code());
+        return ResponseEntity.ok(new MessageDTO<>(false, accountId));
     }
     
 
