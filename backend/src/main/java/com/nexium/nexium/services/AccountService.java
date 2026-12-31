@@ -127,7 +127,7 @@ public class AccountService {
         if (status.isEmpty()) {
             throw new IllegalStateException("Account status ACTIVE not found in the database.");
         }
-        account.setStatus(accountStatusRepo.findByName(AccountStatusEnum.ACTIVE).get());
+        account.setStatus(status.get());
         return account.getEmail();
     }
 

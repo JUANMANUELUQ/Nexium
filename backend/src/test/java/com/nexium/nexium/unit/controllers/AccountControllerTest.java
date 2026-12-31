@@ -17,7 +17,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.nexium.nexium.config.SecurityConfig;
 import com.nexium.nexium.controllers.AccountController;
 import com.nexium.nexium.dto.AccountDTO;
+import com.nexium.nexium.dto.CodeValidationDTO;
 import com.nexium.nexium.exceptions.DuplicateResourceException;
+import com.nexium.nexium.exceptions.InvalidValidationCodeException;
+import com.nexium.nexium.exceptions.ResourceNotFoundException;
 import com.nexium.nexium.services.AccountService;
 
 @WebMvcTest(AccountController.class)
@@ -29,6 +32,8 @@ class AccountControllerTest {
 
     @MockitoBean
     private AccountService accountService;
+
+    private final String BASE_URL = "/v1/accounts";
 
     @Test
     @DisplayName("Should return 400 when account data is invalid to create an account")
@@ -42,7 +47,7 @@ class AccountControllerTest {
             }
             """;
 
-        mockMvc.perform(post("/v1/account")
+        mockMvc.perform(post(BASE_URL)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(invalidAccount))
             .andExpect(status().isBadRequest())
@@ -75,7 +80,7 @@ class AccountControllerTest {
         when(accountService.createAccount(accountDTO))
             .thenThrow(new DuplicateResourceException("Account with email test@gmail.com already exists."));
 
-        mockMvc.perform(post("/v1/account")
+        mockMvc.perform(post(BASE_URL)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(accountData))
                 .andExpect(status().isConflict())
@@ -97,7 +102,7 @@ class AccountControllerTest {
         when(accountService.createAccount(accountDTO))
             .thenThrow(new IllegalStateException("Account status INACTIVE not found in the database"));
 
-        mockMvc.perform(post("/v1/account")
+        mockMvc.perform(post(BASE_URL)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(accountData))
                 .andExpect(status().isInternalServerError())
@@ -120,12 +125,120 @@ class AccountControllerTest {
         when(accountService.createAccount(accountDTO))
             .thenReturn(accountDTO.email());
 
-        mockMvc.perform(post("/v1/account")
+        mockMvc.perform(post(BASE_URL)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(accountData))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.error").value(false))
                 .andExpect(jsonPath("$.reply").value(accountDTO.email()));
+    }
+
+    @Test
+    @DisplayName("Should return 400 when code validation data is invalid to activate an account")
+    void shouldReturnBadRequestWhenCodeValidationDataIsInvalidActivateAccount() throws Exception {
+        String email = "test@gmail.com";
+        CodeValidationDTO codeValidationDTO = new CodeValidationDTO("");
+        String codeValidationInfo = """
+            {
+                "code": "%s"
+            }
+            """.formatted(codeValidationDTO.code());
+
+        mockMvc.perform(post(BASE_URL + "/" + email + "/activation")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(codeValidationInfo))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value(true))
+            .andExpect(jsonPath("$.reply").isArray())
+            .andExpect(jsonPath("$.reply", hasSize(1)))
+        
+            //  Code validation
+            .andExpect(jsonPath("$.reply[?(@.field == 'code')].message")
+                .value("Validation code is required"));
+    }
+
+    @Test
+    @DisplayName("Should return 404 when account does not exist when activating an account")
+    void shouldReturnNotFoundWhenAccountDoesNotExistActivateAccount() throws Exception {
+        String email = "test@gmail.com";
+        CodeValidationDTO codeValidationDTO = new CodeValidationDTO("123456");
+        String codeValidationInfo = """
+            {
+                "code": "%s"
+            }
+            """.formatted(codeValidationDTO.code());
+        when(accountService.activateAccount(email, "123456"))
+            .thenThrow(new ResourceNotFoundException("Account with email " + email + " doesn't exist."));
+
+        mockMvc.perform(post(BASE_URL + "/" + email + "/activation")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(codeValidationInfo))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value(true))
+                .andExpect(jsonPath("$.reply").value("Account with email " + email + " doesn't exist."));
+    }
+
+    @Test
+    @DisplayName("Should return 400 when the code is incorrect an account")
+    void shouldReturnBadRequestWhenCodeIsIncorrectActivateAccount() throws Exception {
+        String email = "test@gmail.com";
+        CodeValidationDTO codeValidationDTO = new CodeValidationDTO("123456");
+        String codeValidationInfo = """
+            {
+                "code": "%s"
+            }
+            """.formatted(codeValidationDTO.code());
+        when(accountService.activateAccount(email, "123456"))
+            .thenThrow(new InvalidValidationCodeException("Invalid validation code."));
+
+        mockMvc.perform(post(BASE_URL + "/" + email + "/activation")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(codeValidationInfo))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(true))
+                .andExpect(jsonPath("$.reply").value("Invalid validation code."));
+    }
+
+    @Test
+    @DisplayName("Should return 500 when doesn't have the required data to activate an account")
+    void shouldReturnInternalServerErrorWhenRequiredDataIsMissingActivateAccount() throws Exception {
+        String email = "test@gmail.com";
+        CodeValidationDTO codeValidationDTO = new CodeValidationDTO("123456");
+        String codeValidationInfo = """
+            {
+                "code": "%s"
+            }
+            """.formatted(codeValidationDTO.code());
+        when(accountService.activateAccount(email, "123456"))
+            .thenThrow(new IllegalStateException("Account status ACTIVE not found in the database."));
+
+        mockMvc.perform(post(BASE_URL + "/" + email + "/activation")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(codeValidationInfo))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.error").value(true))
+                .andExpect(jsonPath("$.reply").value("Account status ACTIVE not found in the database."));
+    }
+
+    @Test
+    @DisplayName("Should return 200 when an account is activated successfully")
+    void shouldReturnOkWhenAccountIsActivatedSuccessfully() throws Exception {
+        String email = "test@gmail.com";
+        CodeValidationDTO codeValidationDTO = new CodeValidationDTO("123456");
+        String codeValidationInfo = """
+            {
+                "code": "%s"
+            }
+            """.formatted(codeValidationDTO.code());
+        when(accountService.activateAccount(email, "123456"))
+            .thenReturn(email);
+
+        mockMvc.perform(post(BASE_URL + "/" + email + "/activation")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(codeValidationInfo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.error").value(false))
+                .andExpect(jsonPath("$.reply").value(email));
     }
 
 }
